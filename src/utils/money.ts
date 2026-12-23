@@ -20,6 +20,16 @@ export function parseAmount(input: string): number | null {
   return n > 0 ? n : null;
 }
 
+// 10050 -> "100.50" | -1250 -> "-12.50" | con moneda -> "100.50 USD"
+export function formatAmount(cents: number, currency?: string): string {
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(cents);
+  const whole = Math.trunc(abs / 100);
+  const decimals = String(abs % 100).padStart(2, '0');
+  const text = `${sign}${whole}.${decimals}`;
+  return currency ? `${text} ${currency}` : text;
+}
+
 export function calculateExchangeRate(
   sourceAmount: number,
   targetAmount: number,

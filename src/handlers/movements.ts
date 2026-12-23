@@ -1,6 +1,7 @@
 import { InlineKeyboard, type Bot, type CallbackQueryContext, type CommandContext, type Context } from "grammy";
 import { getAccount, listAccounts, listMovements } from "../db/repo.js";
 import { formatDateStr } from "../utils/date.js";
+import { formatAmount } from "../utils/money.js";
 
 // listar movimientos de una cuenta
 async function startMovement(ctx: CommandContext<Context>) {
@@ -40,14 +41,15 @@ export function registerMovementHandlers(bot: Bot<Context>) {
 
             let strMovement = '';
 
-            const movementSymbol = ['expense', 'transfer'].includes(movement.type) ? '-' : '+'
+            const formatedAmount = formatAmount(movement?.amount || 0);
+            const formatedAmountIn = formatAmount(movement?.amountIn || 0);
 
             switch (movement.type) {
                 case 'transfer':
-                    strMovement = `${dateStr} ${movementSymbol}${movement.amount} (${account.currency}) cambio -> ${toAccount?.name} ${movement.amountIn} (${toAccount?.currency})\n`
+                    strMovement = `${dateStr} ${formatedAmount} (${account.currency}) cambio -> ${toAccount?.name} ${formatedAmountIn} (${toAccount?.currency})\n`
                     break;
                 default:
-                    strMovement = `${dateStr} ${movementSymbol}${movement.amount} (${account.currency}) ${movement.description}\n`
+                    strMovement = `${dateStr} ${formatedAmount} (${account.currency}) ${movement.description}\n`
             }
 
             message += strMovement;

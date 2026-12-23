@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from './index.js';
 import { accounts, transactions, users } from './schema.js';
 
@@ -66,5 +66,5 @@ export function getAccount(userId: number, accountId: number) {
 
 // usar limite y join con cuenta de destino
 export function listMovements(userId: number, accountId: number, limit?: number) {
-  return db.select().from(transactions).leftJoin(accounts, eq(transactions.toAccountId, accounts.id)).where(and(eq(transactions.userId, userId), eq(transactions.accountId, accountId))).limit(limit || 10);
+  return db.select().from(transactions).orderBy(desc(transactions.occurredAt)).leftJoin(accounts, eq(transactions.toAccountId, accounts.id)).where(and(eq(transactions.userId, userId), eq(transactions.accountId, accountId))).limit(limit || 10);
 }
