@@ -15,7 +15,7 @@ export const accounts = sqliteTable('accounts', {
 export const transactions = sqliteTable('transactions', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').notNull().references(() => users.id),
-  type: text('type', { enum: ['income', 'expense', 'transfer'] }).notNull(),
+  type: text('type', { enum: ['income', 'expense', 'transfer', 'adjust'] }).notNull(),
   accountId: integer('account_id').notNull().references(() => accounts.id),
   amount: integer('amount').notNull(),               // lo que sale/entra en accountId
   toAccountId: integer('to_account_id').references(() => accounts.id), // solo transfer

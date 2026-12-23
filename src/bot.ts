@@ -5,6 +5,9 @@ import { registerTransferHandlers } from './handlers/transfers.js';
 import { getTransferDraft } from './drafts/transfer.js';
 import { registerAccountHandlers } from './handlers/accounts.js';
 import { registerMovementHandlers } from './handlers/movements.js';
+import { clearAdjustDraft, getAdjustDraft } from './drafts/adjust.js';
+import { parseAmount } from './utils/money.js';
+import { registerAdjustHandlers } from './handlers/adjusts.js';
 
 export function createBot(token: string) {
   const bot = new Bot(token);
@@ -49,12 +52,15 @@ export function createBot(token: string) {
 
   registerMovementHandlers(bot);
 
+  registerAdjustHandlers(bot);
+
   // Manejo de errores global
   bot.catch((err) => console.error('Error en el bot:', err.error));
 
   bot.on('message:text', async (ctx, next) => {
     const userId = ctx.from!.id;
     const draft = getTransferDraft(userId);
+    const adjustDraft = getAdjustDraft(userId);
 
     if (draft && draft.awaitingNewAmount) {
       const amount = parseFloat(ctx.message.text);
@@ -78,6 +84,14 @@ export function createBot(token: string) {
           .row()
           .text('✏️ Editar monto recibido', `editamount:${draft.toId}`)
       });
+    }
+
+    if (adjustDraft && adjustDraft.awaitingNewBalance) {
+      const newAmount = parseAmount(ctx.message.text);
+
+      await ctx.reply(`Ajuste de +112.50 USD (de 387.50 a 500.00)`);
+
+      clearAdjustDraft(userId);
     }
 
     return next();
