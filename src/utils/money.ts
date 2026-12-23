@@ -19,3 +19,20 @@ export function parseAmount(input: string): number | null {
   const n = Number(s);
   return n > 0 ? n : null;
 }
+
+export function calculateExchangeRate(
+  sourceAmount: number,
+  targetAmount: number,
+  decimals = 6
+): number {
+  if (!Number.isFinite(sourceAmount) || !Number.isFinite(targetAmount)) {
+    throw new TypeError("Amounts must be finite numbers.");
+  }
+  if (sourceAmount <= 0 || targetAmount <= 0) {
+    throw new RangeError("Amounts must be greater than zero.");
+  }
+
+  const rate = Math.max(sourceAmount, targetAmount) / Math.min(sourceAmount, targetAmount);
+  const factor = 10 ** decimals;
+  return Math.round(rate * factor) / factor;
+}

@@ -3,7 +3,7 @@ import { parseTransactionArgs } from '../schemes/index.js';
 import { clearDraft, getDraft, setDraft } from '../drafts/transaction.js';
 import { addExpense, addIncome, getBalance, listAccounts } from '../db/repo.js';
 
-export async function startMovement(ctx: CommandContext<Context>, type: 'gasto' | 'ingreso') {
+export async function startTransaction(ctx: CommandContext<Context>, type: 'gasto' | 'ingreso') {
     const userId = ctx.from!.id;
     const parsed = parseTransactionArgs(ctx.match);
     if (!parsed.success) {
@@ -26,15 +26,19 @@ export async function startMovement(ctx: CommandContext<Context>, type: 'gasto' 
       kb.text(`${ account.name } (${ account.currency })`, `pick:${ account.id }`).row();
     }
 
-    return await ctx.reply('¿De qué cuenta quieres gastar?', { reply_markup: kb });
+    if(type === 'gasto') {
+      return await ctx.reply('¿De qué cuenta quieres gastar?', { reply_markup: kb });
+    } else {
+      return await ctx.reply('¿A qué cuenta va este dinero?', { reply_markup: kb });
+    }
 }
 
-export function registerMovementHandlers(bot: any) {
+export function registerTransactionHandlers(bot: any) {
     // Comando para registrar un gasto
-  bot.command('gasto', (ctx: CommandContext<Context>) => { startMovement(ctx, 'gasto'); });
+  bot.command('gasto', (ctx: CommandContext<Context>) => { startTransaction(ctx, 'gasto'); });
 
   // Comando para registrar un ingreso
-  bot.command('ingreso', (ctx: CommandContext<Context>) => { startMovement(ctx, 'ingreso'); });
+  bot.command('ingreso', (ctx: CommandContext<Context>) => { startTransaction(ctx, 'ingreso'); });
 
   // Callback para seleccionar la cuenta del gasto
   bot.callbackQuery(/^pick:(\d+)$/, async (ctx: CallbackQueryContext<Context>) => {
@@ -60,10 +64,12 @@ export function registerMovementHandlers(bot: any) {
 
     clearDraft(userId);
 
+    const prefixText = draft.type === 'gasto' ? 'Gasto' : 'Ingreso';
+
     const balance = getBalance(userId, accountId) / 100;
     await ctx.answerCallbackQuery();
     await ctx.editMessageText(
-        `✅ Gasto de ${(draft.amount / 100).toFixed(2)} ${account.currency} registrado en ${account.name}.\n` +
+        `✅ ${prefixText} de ${(draft.amount / 100).toFixed(2)} ${account.currency} registrado en ${account.name}.\n` +
         `Saldo actual: ${balance.toFixed(2)} ${account.currency}`
     );
   });

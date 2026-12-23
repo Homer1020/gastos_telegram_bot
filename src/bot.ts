@@ -1,11 +1,10 @@
 import { Bot, InlineKeyboard } from 'grammy';
-import { z } from 'zod';
-import { addExpense, addIncome, createAccount, ensureUser, getBalance, listAccounts } from './db/repo.js';
-import { clearDraft, getDraft } from './drafts/transaction.js';
-import { registerMovementHandlers, startMovement } from './handlers/movemets.js';
-import { registerTransferHandlers, startTransfer } from './handlers/transfers.js';
+import { ensureUser, listAccounts } from './db/repo.js';
+import { registerTransactionHandlers } from './handlers/transactions.js';
+import { registerTransferHandlers } from './handlers/transfers.js';
 import { getTransferDraft } from './drafts/transfer.js';
 import { registerAccountHandlers } from './handlers/accounts.js';
+import { registerMovementHandlers } from './handlers/movements.js';
 
 export function createBot(token: string) {
   const bot = new Bot(token);
@@ -44,9 +43,11 @@ export function createBot(token: string) {
 
   registerAccountHandlers(bot);
 
-  registerMovementHandlers(bot);
+  registerTransactionHandlers(bot);
 
   registerTransferHandlers(bot);
+
+  registerMovementHandlers(bot);
 
   // Manejo de errores global
   bot.catch((err) => console.error('Error en el bot:', err.error));

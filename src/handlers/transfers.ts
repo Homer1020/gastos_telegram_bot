@@ -2,6 +2,7 @@ import { Bot, InlineKeyboard, type CallbackQueryContext, type CommandContext, ty
 import { parseTransferArgs } from "../schemes/index.js";
 import { clearTransferDraft, getTransferDraft, setTransferDraft } from "../drafts/transfer.js";
 import { addTransfer, listAccounts } from "../db/repo.js";
+import { calculateExchangeRate } from "../utils/money.js";
 
 export function startTransfer(ctx: CommandContext<Context>) {
     const userId = ctx.from!.id;
@@ -80,10 +81,13 @@ export function registerTransferHandlers(bot: Bot) {
     if (!fromAccount || !toAccount) {
       return await ctx.answerCallbackQuery({ text: 'Cuenta inválida.', show_alert: true });
     }
+    
     draft.toId = toId;
 
+    const exchangeRate = calculateExchangeRate(draft.amountIn, draft.amountOut);
+
     // Mostrar texto de para confirmar antes de realizar la transferencia y botones de acciones guardar o cancelar editar monto recibido
-    const confirmText = `Confirmación:\nSale ${(draft.amountOut / 100).toFixed(2)} ${fromAccount?.currency} de ${fromAccount?.name}, entran ${(draft.amountIn / 100).toFixed(2)} ${toAccount?.currency} al ${toAccount?.name}. Tasa efectiva: ${(draft.amountIn / draft.amountOut).toFixed(2)} ${toAccount?.currency}`;
+    const confirmText = `Confirmación:\nSale ${(draft.amountOut / 100).toFixed(2)} ${fromAccount?.currency} de ${fromAccount?.name}, entran ${(draft.amountIn / 100).toFixed(2)} ${toAccount?.currency} al ${toAccount?.name}. Tasa efectiva: ${exchangeRate} (VES)`;
 
     await ctx.answerCallbackQuery();
 
@@ -124,7 +128,9 @@ export function registerTransferHandlers(bot: Bot) {
 
     clearTransferDraft(userId);
 
-    return await ctx.editMessageText(`✅ Cambio realizado:\nSale ${(draft.amountOut / 100).toFixed(2)} ${fromAccount?.currency} de ${fromAccount?.name}, entran ${(draft.amountIn / 100).toFixed(2)} ${toAccount?.currency} al ${toAccount?.name}. Tasa efectiva: ${(draft.amountIn / draft.amountOut).toFixed(2)} ${toAccount?.currency}`);
+    const exchangeRate = calculateExchangeRate(draft.amountIn, draft.amountOut);
+
+    return await ctx.editMessageText(`✅ Cambio realizado:\nSale ${(draft.amountOut / 100).toFixed(2)} ${fromAccount?.currency} de ${fromAccount?.name}, entran ${(draft.amountIn / 100).toFixed(2)} ${toAccount?.currency} al ${toAccount?.name}. Tasa efectiva: ${exchangeRate} (VES)`);
   });
 
   bot.callbackQuery('canceltransfer', async (ctx: CallbackQueryContext<Context>) => {
@@ -144,6 +150,8 @@ export function registerTransferHandlers(bot: Bot) {
     }
 
     draft.awaitingNewAmount = true;
+
+    await ctx.answerCallbackQuery();
 
     return await ctx.reply('Por favor, envía el nuevo monto que entrará en la cuenta de destino (en la moneda de la cuenta de destino).');
   });

@@ -59,3 +59,12 @@ export function addIncome(userId: number, accountId: number, amount: number, des
     userId, type: 'income', accountId, amount, description, occurredAt: new Date(),
   }).returning().get();
 }
+
+export function getAccount(userId: number, accountId: number) {
+  return db.select().from(accounts).where(and(eq(accounts.userId, userId), eq(accounts.id, accountId))).get();
+}
+
+// usar limite y join con cuenta de destino
+export function listMovements(userId: number, accountId: number, limit?: number) {
+  return db.select().from(transactions).leftJoin(accounts, eq(transactions.toAccountId, accounts.id)).where(and(eq(transactions.userId, userId), eq(transactions.accountId, accountId))).limit(limit || 10);
+}
